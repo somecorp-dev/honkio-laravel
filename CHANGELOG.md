@@ -2,6 +2,13 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
+## Unreleased
+
+### Added
+
+- `Honkio::monthlyBilling()->get()` on the facade: monthly billing (`GET /v1/monthly-billing`), read-only. Needs the `honkio/honkio-php` release that adds `monthlyBilling`.
+- Webhook events `account.monthly_charge_succeeded`, `account.monthly_charge_failed` and `account.monthly_billing_held`, through the PHP SDK's `WebhookEvents`.
+
 ## 0.5.0 (2026-11-17)
 
 Requires `honkio/honkio-php` ^0.5.

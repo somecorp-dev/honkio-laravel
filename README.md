@@ -107,6 +107,7 @@ Honkio::messages()->send(['from' => '+14165550100', 'to' => '+16135550123', 'bod
 Honkio::consents()->check(['phone_number' => '+16135550123']);
 Honkio::sendLimit()->get(); // the daily cap and usage, and each number's carrier queue (number_queues)
 Honkio::pricing()->get(); // current prices in CAD cents (message_cost_cents, verification_cost_cents, ...)
+Honkio::monthlyBilling()->get(); // monthly billing: status, credit limit, amount owed, next charge (read-only)
 ```
 
 `Honkio\Honkio` is bound as a singleton, so you can also type-hint it. See the [PHP SDK](https://honkio.ca/docs/sdk) for every resource.
