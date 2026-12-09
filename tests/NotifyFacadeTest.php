@@ -38,4 +38,16 @@ class NotifyFacadeTest extends TestCase
         $this->assertSame(['email' => 'pat@example.com', 'language' => 'fr'], $this->sentBody(0));
         $this->assertSame('DELETE', $this->history[1]['request']->getMethod());
     }
+
+    public function test_the_facade_sends_a_sign_in_code(): void
+    {
+        $sent = ['id' => 'msg_1', 'status' => 'SENT', 'segments' => 1];
+        $this->fakeApi($this->apiJson($sent));
+
+        $this->assertSame($sent, HonkioFacade::codes()->send(['to' => '+16135550123', 'body' => 'Your code is 482913']));
+
+        $this->assertSame('POST', $this->history[0]['request']->getMethod());
+        $this->assertSame('/v1/codes', $this->history[0]['request']->getUri()->getPath());
+        $this->assertSame(['to' => '+16135550123', 'body' => 'Your code is 482913'], $this->sentBody(0));
+    }
 }

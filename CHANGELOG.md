@@ -2,6 +2,14 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
+## 0.7.0
+
+Requires `honkio/honkio-php` ^0.7.
+
+### Added
+
+- `Honkio::codes()->send(['to' => ..., 'body' => ...])` on the facade: a sign-in code you were given, such as an identity provider's multi-factor text (`POST /v1/codes`), from one of your local numbers. No consent record is needed and the body is never stored. Needs a key with the Sign-in codes product, and the `honkio/honkio-php` release that adds `codes`.
+
 ## 0.6.0 (2026-11-24)
 
 Requires `honkio/honkio-php` ^0.6.
