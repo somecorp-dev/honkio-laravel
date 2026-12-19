@@ -2,9 +2,9 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
-## Unreleased
+## 0.8.0
 
-Needs the `honkio/honkio-php` release that adds `schedules`.
+Requires `honkio/honkio-php` ^0.8.
 
 ### Added
 
@@ -12,6 +12,7 @@ Needs the `honkio/honkio-php` release that adds `schedules`.
 - Webhook events `schedule.run.succeeded`, `schedule.run.refused`, `schedule.paused` and `schedule.ended`, through the PHP SDK's `WebhookEvents`.
 - `Honkio::schedules()->create($params, $idempotencyKey)` (from honkio/honkio-php) sends an Idempotency-Key, generated per call when you give none and kept across retries: a retried create returns the first schedule instead of making a second one.
 - `sched:` is a reserved Idempotency-Key prefix, like `notify:`: HonkIO uses it for the sends a schedule makes, so do not start your own keys with it.
+- A schedule's `paused_reason` can be `admin_disabled`: HonkIO support switched recurring schedules off for the account, and creating, resuming or editing a schedule to send throws `SCHEDULES_DISABLED` (403) until support switches them back on.
 
 ## 0.7.0 (2026-12-08)
 
