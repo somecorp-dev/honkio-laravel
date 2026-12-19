@@ -112,6 +112,27 @@ Honkio::monthlyBilling()->get(); // monthly billing: status, credit limit, amoun
 
 `Honkio\Honkio` is bound as a singleton, so you can also type-hint it. See the [PHP SDK](https://honkio.ca/docs/sdk) for every resource.
 
+## Schedules
+
+A schedule stores one send and a rule for when it repeats, in a time zone, such as an appointment reminder every Monday. Each run is an ordinary send, checked and charged when it goes out. `rule` is a 5-field `cron` or an `nth_weekday`; `target` holds one of `sms`, `email`, `push`, `notify` or `group_sms` with that endpoint's body.
+
+```php
+use Honkio\Laravel\Facades\Honkio;
+
+$schedule = Honkio::schedules()->create([
+    'name' => 'Monday appointment reminders',
+    'rule' => ['cron' => '0 9 * * 1'], // Mondays at 09:00
+    'timezone' => 'America/Toronto',
+    'target' => ['sms' => ['from' => '+14165550100', 'to' => '+16135550123', 'body' => 'Reminder: your appointment is this week.']],
+], idempotencyKey: 'reminders-patient-42'); // a retried create returns this schedule, never a second one
+
+$page = Honkio::schedules()->list(['status' => 'active', 'limit' => 20]); // $page['data'], $page['has_more'], $page['next_cursor']
+Honkio::schedules()->pause($schedule['id']);
+Honkio::schedules()->resume($schedule['id']); // from the next occurrence after now; missed runs are not sent
+```
+
+`create` always sends an `Idempotency-Key`: yours, or a generated one kept across retries. A key limited to some numbers or domains must name a `from` it may use, and sees only its own schedules, so a `list` page can come back short while `has_more` is true.
+
 ## Signing users in with HonkIO Auth
 
 HonkIO Auth is hosted, passwordless sign-in (email code or link, text code, passkeys) on a hostname you own, with users stored in Canada. Create an app in the dashboard, publish its DNS records, and add your callback URL to its redirect URIs. Then:

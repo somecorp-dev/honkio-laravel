@@ -2,6 +2,17 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
+## Unreleased
+
+Needs the `honkio/honkio-php` release that adds `schedules`.
+
+### Added
+
+- `Honkio::schedules()` on the facade: recurring sends (`/v1/schedules`), with `create`, `preview`, `list`, `get`, `update`, `pause`, `resume`, `skip`, `delete` and `runs`. A schedule's `rule` is a 5-field `cron` or an `nth_weekday` (`weekday`, `nth` 1-4 or -1, `time`), run in an IANA `timezone`; its `target` is one of `sms`, `email`, `push`, `notify` or `group_sms` with that endpoint's body. Each run is charged and checked when it goes out, as a send you make yourself.
+- Webhook events `schedule.run.succeeded`, `schedule.run.refused`, `schedule.paused` and `schedule.ended`, through the PHP SDK's `WebhookEvents`.
+- `Honkio::schedules()->create($params, $idempotencyKey)` (from honkio/honkio-php) sends an Idempotency-Key, generated per call when you give none and kept across retries: a retried create returns the first schedule instead of making a second one.
+- `sched:` is a reserved Idempotency-Key prefix, like `notify:`: HonkIO uses it for the sends a schedule makes, so do not start your own keys with it.
+
 ## 0.7.0 (2026-12-08)
 
 Requires `honkio/honkio-php` ^0.7.
