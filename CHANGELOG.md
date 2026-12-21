@@ -2,23 +2,30 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
-## 0.8.0
+## 0.9.0
+
+Requires `honkio/honkio-php` ^0.9.
+
+### Added
+
+- `Honkio::secureMessages()` on the facade: secure messages (`/v1/secure-messages`), now available, with `send`, `list`, `get`, `content`, `resend` and `revoke`. The text and files are stored encrypted at rest in Canada and the recipient reads them on a HonkIO page after a one-time code. `content()` needs the separate `secure_message_content` permission (an API key only if it was created with it). `resend()` is never retried automatically, as in the PHP SDK. Webhook events `secure_message.*` come through the PHP SDK's `WebhookEvents`. Needs the PHP SDK's `secureMessages` resource (honkio/honkio-php 0.9.0).
+- `Honkio::secureMessages()->get($id)` carries `can_read_content`, and sending or resending throws `SECURE_MESSAGES_DISABLED` (403) while HonkIO support has switched secure messages off for the account, as in the PHP SDK; recipients cannot open messages already sent while it is off.
+
+### Changed
+
+- An API key created without `permissions` no longer inherits opt-in permissions (`codes`, `secure_message_content`) from the key that created it; ask for them by name.
+
+## 0.8.0 (2026-12-19)
 
 Requires `honkio/honkio-php` ^0.8.
 
 ### Added
 
-- `Honkio::secureMessages()` on the facade: secure messages (`/v1/secure-messages`), with `send`, `list`, `get`, `content`, `resend` and `revoke`. The text and files are stored encrypted at rest in Canada and the recipient reads them on a HonkIO page after a one-time code. Held back until it launches (the API answers `501 SECURE_MESSAGES_COMING_SOON` until then). `content()` needs the separate `secure_message_content` permission (an API key only if it was created with it). `resend()` is never retried automatically, as in the PHP SDK. Webhook events `secure_message.*` come through the PHP SDK's `WebhookEvents`. Needs the PHP SDK's `secureMessages` resource (honkio/honkio-php, the next release).
 - `Honkio::schedules()` on the facade: recurring sends (`/v1/schedules`), with `create`, `preview`, `list`, `get`, `update`, `pause`, `resume`, `skip`, `delete` and `runs`. A schedule's `rule` is a 5-field `cron` or an `nth_weekday` (`weekday`, `nth` 1-4 or -1, `time`), run in an IANA `timezone`; its `target` is one of `sms`, `email`, `push`, `notify` or `group_sms` with that endpoint's body. Each run is charged and checked when it goes out, as a send you make yourself.
 - Webhook events `schedule.run.succeeded`, `schedule.run.refused`, `schedule.paused` and `schedule.ended`, through the PHP SDK's `WebhookEvents`.
 - `Honkio::schedules()->create($params, $idempotencyKey)` (from honkio/honkio-php) sends an Idempotency-Key, generated per call when you give none and kept across retries: a retried create returns the first schedule instead of making a second one.
 - `sched:` is a reserved Idempotency-Key prefix, like `notify:`: HonkIO uses it for the sends a schedule makes, so do not start your own keys with it.
-- `Honkio::secureMessages()->get($id)` carries `can_read_content`, and sending or resending throws `SECURE_MESSAGES_DISABLED` (403) while HonkIO support has switched secure messages off for the account, as in the PHP SDK; recipients cannot open messages already sent while it is off.
 - A schedule's `paused_reason` can be `admin_disabled`: HonkIO support switched recurring schedules off for the account, and creating, resuming or editing a schedule to send throws `SCHEDULES_DISABLED` (403) until support switches them back on.
-
-### Changed
-
-- An API key created without `permissions` no longer inherits opt-in permissions (`codes`, `secure_message_content`) from the key that created it; ask for them by name.
 
 ## 0.7.0 (2026-12-08)
 
