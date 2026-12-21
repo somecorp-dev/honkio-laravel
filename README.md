@@ -133,16 +133,16 @@ Honkio::schedules()->resume($schedule['id']); // from the next occurrence after 
 
 `create` always sends an `Idempotency-Key`: yours, or a generated one kept across retries. A key limited to some numbers or domains must name a `from` it may use, and sees only its own schedules, so a `list` page can come back short while `has_more` is true.
 
-## Secure messages
+## Secure SMS
 
-A secure message sends text and files to one recipient without putting them in a text or an email. HonkIO stores the content encrypted at rest in Canada and holds the keys. The recipient gets a short notice with a link, by text or by email, opens the link and enters a one-time code to read the message on a HonkIO page; an optional `secret` adds a question after the code.
+The resource is `secureMessages()`, and each item it sends is a secure message. A secure message sends text and files to one recipient without putting them in a text or an email. HonkIO stores the content encrypted at rest in Canada and holds the keys. The recipient gets a short notice with a link, by text or by email, opens the link and enters a one-time code to read the message on a HonkIO page; an optional `secret` adds a question after the code.
 
 ```php
 use Honkio\Laravel\Facades\Honkio;
 
 $message = Honkio::secureMessages()->send([
-    'to' => $customer->email, // or a Canadian mobile number, for a notice by text
-    'from' => 'billing@yourbusiness.ca',
+    'to' => $customer->phone, // or an email address, for a notice by email
+    'from' => '+14165551234',
     'body' => 'Your statement is ready.',
     'reference' => 'Statement ' . $statement->id, // shown in the notice, never content
 ], idempotencyKey: 'statement-' . $statement->id); // a retried send returns this message, never a second one

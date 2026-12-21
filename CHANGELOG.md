@@ -8,8 +8,9 @@ Requires `honkio/honkio-php` ^0.9.
 
 ### Added
 
-- `Honkio::secureMessages()` on the facade: secure messages (`/v1/secure-messages`), now available, with `send`, `list`, `get`, `content`, `resend` and `revoke`. The text and files are stored encrypted at rest in Canada and the recipient reads them on a HonkIO page after a one-time code. `content()` needs the separate `secure_message_content` permission (an API key only if it was created with it). `resend()` is never retried automatically, as in the PHP SDK. Webhook events `secure_message.*` come through the PHP SDK's `WebhookEvents`. Needs the PHP SDK's `secureMessages` resource (honkio/honkio-php 0.9.0).
+- `Honkio::secureMessages()` on the facade: Secure SMS and secure email (`/v1/secure-messages`), now available, with `send`, `list`, `get`, `content`, `resend` and `revoke`. The text and files are stored encrypted at rest in Canada and the recipient reads them on a HonkIO page after a one-time code. `content()` needs the separate `secure_message_content` permission (an API key only if it was created with it). `resend()` is never retried automatically, as in the PHP SDK. Webhook events `secure_message.*` come through the PHP SDK's `WebhookEvents`. Needs the PHP SDK's `secureMessages` resource (honkio/honkio-php 0.9.0).
 - `Honkio::secureMessages()->get($id)` carries `can_read_content`, and sending or resending throws `SECURE_MESSAGES_DISABLED` (403) while HonkIO support has switched secure messages off for the account, as in the PHP SDK; recipients cannot open messages already sent while it is off.
+- `Honkio::secureMessages()->list([...])` takes `channel` (`sms` or `email`) to list only Secure SMS or only secure email (from `honkio/honkio-php`).
 
 ### Changed
 
