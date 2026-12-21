@@ -133,6 +133,27 @@ Honkio::schedules()->resume($schedule['id']); // from the next occurrence after 
 
 `create` always sends an `Idempotency-Key`: yours, or a generated one kept across retries. A key limited to some numbers or domains must name a `from` it may use, and sees only its own schedules, so a `list` page can come back short while `has_more` is true.
 
+## Secure messages
+
+A secure message sends text and files to one recipient without putting them in a text or an email. HonkIO stores the content encrypted at rest in Canada and holds the keys. The recipient gets a short notice with a link, by text or by email, opens the link and enters a one-time code to read the message on a HonkIO page; an optional `secret` adds a question after the code.
+
+```php
+use Honkio\Laravel\Facades\Honkio;
+
+$message = Honkio::secureMessages()->send([
+    'to' => $customer->email, // or a Canadian mobile number, for a notice by text
+    'from' => 'billing@yourbusiness.ca',
+    'body' => 'Your statement is ready.',
+    'reference' => 'Statement ' . $statement->id, // shown in the notice, never content
+], idempotencyKey: 'statement-' . $statement->id); // a retried send returns this message, never a second one
+
+$current = Honkio::secureMessages()->get($message['id']); // status, counters, times; never the content
+Honkio::secureMessages()->resend($message['id']); // a new link and a fresh notice; the old link stops working
+Honkio::secureMessages()->revoke($message['id']); // the link stops and the content is deleted at once
+```
+
+`send` always sends an `Idempotency-Key`: yours, or a generated one kept across retries. `content($id)` reads back what you sent and needs the separate `secure_message_content` permission, which a key has only if it was created with it. Each `resend` is a paid resend (at most 5 for each message) and is never retried automatically. A notice by text needs CASL consent on file, like any text.
+
 ## Signing users in with HonkIO Auth
 
 HonkIO Auth is hosted, passwordless sign-in (email code or link, text code, passkeys) on a hostname you own, with users stored in Canada. Create an app in the dashboard, publish its DNS records, and add your callback URL to its redirect URIs. Then:
