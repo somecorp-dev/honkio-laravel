@@ -2,6 +2,13 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
+## Unreleased
+
+### Changed
+
+- With the next `honkio/honkio-php`, `ATTACHMENT_SCAN_UNAVAILABLE` (503) is retried like `CARRIER_UNAVAILABLE`, after its `Retry-After` (60 seconds). If retrying does not help, the mail transport throws it as the SDK exception, not a `TransportException` like other 5xx: a failover or round-robin mailer does not move on to another transport, so the attachments are never sent without HonkIO's malware check. Queued mail is retried by the queue as usual.
+- The API now checks every email attachment and every secure message file for malware before anything is sent, stored or charged. New error codes: `ATTACHMENT_MALWARE_DETECTED` (422, `details.filename` and `details.signature`), `EMAIL_ATTACHMENT_NOT_SCANNABLE` (422, an email archive too deep or too large to scan completely), `SECURE_MESSAGE_FILE_TYPE_REFUSED` (422, `details.reason`: `executable`, `macros`, `encrypted`, `web_page`, `type` or `too_complex`) and `ATTACHMENT_SCAN_UNAVAILABLE` (503, `Retry-After`). `EMAIL_ATTACHMENT_TYPE_BLOCKED` now also covers a program or script recognized by its content, whatever its name. The 422s are never retried.
+
 ## 0.9.0 (2026-12-21)
 
 Requires `honkio/honkio-php` ^0.9.

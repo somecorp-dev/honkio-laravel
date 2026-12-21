@@ -57,7 +57,7 @@ class SpringSale extends Mailable
 }
 ```
 
-If the API refuses a message (for example `EMAIL_COMMERCIAL_MULTI_RECIPIENT`, or no consent), the SDK exception is thrown from `Mail::send()`, so Laravel's normal failure handling applies. Server errors (5xx) and connection failures arrive as a Symfony `TransportException` with the SDK exception as `getPrevious()`, which is what lets Laravel and the queue treat them as retryable; 4xx refusals arrive as the SDK exception itself. Queued mail is retried by the queue as usual.
+If the API refuses a message (for example `EMAIL_COMMERCIAL_MULTI_RECIPIENT`, or no consent), the SDK exception is thrown from `Mail::send()`, so Laravel's normal failure handling applies. Server errors (5xx) and connection failures arrive as a Symfony `TransportException` with the SDK exception as `getPrevious()`, which is what lets Laravel and the queue treat them as retryable; 4xx refusals arrive as the SDK exception itself. Queued mail is retried by the queue as usual. Attachments are checked for malware before anything is sent or charged: a match (`ATTACHMENT_MALWARE_DETECTED`) or a program or script (`EMAIL_ATTACHMENT_TYPE_BLOCKED`) is a 422 and is not retried. `ATTACHMENT_SCAN_UNAVAILABLE`, when the check cannot run, is a 503 but arrives as the SDK exception, not a `TransportException`: a failover or round-robin mailer does not move on to its next transport, so the attachments are never sent without the check. Queued mail is retried by the queue as usual.
 
 The API reserves some headers and refuses a message that sets one with `EMAIL_HEADER_INVALID`: `List-Unsubscribe`, `List-Unsubscribe-Post`, `Content-Disposition`, `ARC-*` and `X-SES-*`.
 
@@ -135,7 +135,7 @@ Honkio::schedules()->resume($schedule['id']); // from the next occurrence after 
 
 ## Secure SMS
 
-The resource is `secureMessages()`, and each item it sends is a secure message. A secure message sends text and files to one recipient without putting them in a text or an email. HonkIO stores the content encrypted at rest in Canada and holds the keys. The recipient gets a short notice with a link, by text or by email, opens the link and enters a one-time code to read the message on a HonkIO page; an optional `secret` adds a question after the code.
+The resource is `secureMessages()`, and each item it sends is a secure message. A secure message sends text and files to one recipient without putting them in a text or an email. HonkIO stores the content encrypted at rest in Canada. The recipient gets a short notice with a link, by text or by email, opens the link and enters a one-time code to read the message on a HonkIO page; an optional `secret` adds a question after the code.
 
 ```php
 use Honkio\Laravel\Facades\Honkio;
@@ -209,7 +209,7 @@ For a second app, build another provider: `Socialite::buildProvider(Honkio\Larav
 
 ## Retries
 
-The client sends a call again, after the wait the API asks for, when the API refused it only because it should wait: `NUMBER_RATE_LIMITED` (the sending number already has a minute of message segments waiting at the carrier), `CARRIER_THROTTLED` and `CARRIER_UNAVAILABLE` (nothing was sent or charged), and `RATE_LIMITED` or a connection failure on a GET or a send with an idempotency key. `CARRIER_TIMEOUT` (the message may have gone out) and the daily, per-recipient and pause limits are never retried. By default it retries at most 2 times and does not wait out a wait longer than 60 seconds; then the exception is thrown as usual, and the queue's own retries apply.
+The client sends a call again, after the wait the API asks for, when the API refused it only because it should wait: `NUMBER_RATE_LIMITED` (the sending number already has a minute of message segments waiting at the carrier), `CARRIER_THROTTLED` and `CARRIER_UNAVAILABLE` (nothing was sent or charged), `ATTACHMENT_SCAN_UNAVAILABLE` (the malware check on an email's or a secure message's files could not run; nothing was sent or charged), and `RATE_LIMITED` or a connection failure on a GET or a send with an idempotency key. `CARRIER_TIMEOUT` (the message may have gone out) and the daily, per-recipient and pause limits are never retried. By default it retries at most 2 times and does not wait out a wait longer than 60 seconds; then the exception is thrown as usual, and the queue's own retries apply.
 
 Each wait blocks the worker. On a queue that retries jobs itself, you can turn the client's retries off with `HONKIO_MAX_RETRIES=0`, or lower `HONKIO_MAX_RETRY_DELAY`. Messages and email always carry an idempotency key, so the client's retries never send twice.
 

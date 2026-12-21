@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Honkio\Laravel\Mail;
 
+use Honkio\Exception\ApiException;
 use Honkio\Exception\ConnectionException;
 use Honkio\Exception\InternalServerException;
 use Honkio\Exception\InvalidArgumentException;
@@ -29,6 +30,9 @@ class HonkioTransport extends AbstractTransport
 {
     public const COMMERCIAL_HEADER = 'X-HonkIO-Commercial';
 
+    /** The attachments' malware check could not run (503): never handed to another transport. */
+    private const SCAN_UNAVAILABLE = 'ATTACHMENT_SCAN_UNAVAILABLE';
+
     /** Headers the message model sets or HonkIO sets itself. */
     private const OWN_HEADERS = [
         'from', 'to', 'cc', 'bcc', 'reply-to', 'subject', 'sender', 'return-path',
@@ -49,6 +53,14 @@ class HonkioTransport extends AbstractTransport
         try {
             $result = $this->client->emails->send($params);
         } catch (ConnectionException | InternalServerException $e) {
+            // The malware check on the attachments could not run. Thrown as
+            // the SDK's exception, not a TransportException, so a failover
+            // or round-robin mailer never sends the same attachments through
+            // another transport without HonkIO's check. The queue's own
+            // retries still apply.
+            if ($e instanceof ApiException && $e->errorCode === self::SCAN_UNAVAILABLE) {
+                throw $e;
+            }
             // Transient failures: Symfony's failover and round-robin
             // transports only move on from a TransportException.
             throw new TransportException($e->getMessage(), $e->getCode(), $e);

@@ -302,4 +302,27 @@ class MailTransportTest extends TestCase
             $this->assertInstanceOf(ConnectionException::class, $e->getPrevious());
         }
     }
+
+    public function test_scan_unavailable_is_not_a_transport_exception_so_failover_never_sends_the_files_unchecked(): void
+    {
+        $this->app['config']->set('mail.mailers.array', ['transport' => 'array']);
+        $this->app['config']->set('mail.mailers.failover', ['transport' => 'failover', 'mailers' => ['honkio', 'array']]);
+        $this->app['config']->set('mail.default', 'failover');
+        $this->fakeApi($this->apiJson([
+            'code' => 'ATTACHMENT_SCAN_UNAVAILABLE',
+            'message' => "Attachments couldn't be checked for malware right now.",
+            'statusCode' => 503,
+        ], 503));
+
+        try {
+            Mail::to('sam@example.com')->send($this->mailable());
+            $this->fail('Expected the SDK exception');
+        } catch (TransportException $e) {
+            $this->fail('ATTACHMENT_SCAN_UNAVAILABLE must not be a TransportException');
+        } catch (InternalServerException $e) {
+            $this->assertSame('ATTACHMENT_SCAN_UNAVAILABLE', $e->errorCode);
+        }
+        // The failover's next mailer sent nothing.
+        $this->assertCount(0, $this->app['mail.manager']->mailer('array')->getSymfonyTransport()->messages());
+    }
 }
