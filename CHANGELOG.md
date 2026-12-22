@@ -2,17 +2,17 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
-## Unreleased
+## 0.10.0
 
 ### Added
 
-- Picture messages (MMS). With the next `honkio/honkio-php`, `Honkio::messages()->send(['pictures' => [['content' => $base64]]])` sends 1 to 5 JPEG, PNG or GIF pictures, up to 10 MB each and 20 MB together; `body` is then an optional caption. One flat price however many pictures or long the caption (`picture_message_price_cents` and `picture_message_inbound_price_cents` in `Honkio::pricing()->get()`). `Honkio::messages()->picture($id, $position)` downloads one picture's bytes, sent or received, and a message carries `pictures` (position, type, size, dimensions and url). A recurring schedule's `sms` or `group_sms` target takes `pictures` the same way; `Honkio::schedules()->get()` returns them and `Honkio::schedules()->list()` leaves them out.
+- Picture messages (MMS). With `honkio/honkio-php` 0.10.0, `Honkio::messages()->send(['pictures' => [['content' => $base64]]])` sends 1 to 5 JPEG, PNG or GIF pictures, up to 10 MB each and 20 MB together; `body` is then an optional caption. One flat price however many pictures or long the caption (`picture_message_price_cents` and `picture_message_inbound_price_cents` in `Honkio::pricing()->get()`). `Honkio::messages()->picture($id, $position)` downloads one picture's bytes, sent or received, and a message carries `pictures` (position, type, size, dimensions and url). A recurring schedule's `sms` or `group_sms` target takes `pictures` the same way; `Honkio::schedules()->get()` returns them and `Honkio::schedules()->list()` leaves them out.
 - `Honkio::pictureMessages()` on the facade: `get()`, `update(['enabled' => $on])` and `updateNumber($id, ['enabled' => $on])` read and change the switches: one for the account and one for each number, each turning sending and receiving pictures on together. Changing one needs a live key.
 - New error codes: `PICTURE_MESSAGES_OFF` (403, a switch is off), `PICTURE_REFUSED` (422, `details.reason`) and `PICTURE_MESSAGES_COMING_SOON` (501, until picture messages are available). `ATTACHMENT_MALWARE_DETECTED` and `ATTACHMENT_SCAN_UNAVAILABLE` cover pictures too. The `message.received` event has `pictures` on a picture message, beside `media_count`.
 
 ### Changed
 
-- With the next `honkio/honkio-php`, `ATTACHMENT_SCAN_UNAVAILABLE` (503) is retried like `CARRIER_UNAVAILABLE`, after its `Retry-After` (60 seconds). If retrying does not help, the mail transport throws it as the SDK exception, not a `TransportException` like other 5xx: a failover or round-robin mailer does not move on to another transport, so the attachments are never sent without HonkIO's malware check. Queued mail is retried by the queue as usual.
+- With `honkio/honkio-php` 0.10.0, `ATTACHMENT_SCAN_UNAVAILABLE` (503) is retried like `CARRIER_UNAVAILABLE`, after its `Retry-After` (60 seconds). If retrying does not help, the mail transport throws it as the SDK exception, not a `TransportException` like other 5xx: a failover or round-robin mailer does not move on to another transport, so the attachments are never sent without HonkIO's malware check. Queued mail is retried by the queue as usual.
 - The API now checks every email attachment and every secure message file for malware before anything is sent, stored or charged. New error codes: `ATTACHMENT_MALWARE_DETECTED` (422, `details.filename` and `details.signature`), `EMAIL_ATTACHMENT_NOT_SCANNABLE` (422, an email archive too deep or too large to scan completely), `SECURE_MESSAGE_FILE_TYPE_REFUSED` (422, `details.reason`: `executable`, `macros`, `encrypted`, `web_page`, `type` or `too_complex`) and `ATTACHMENT_SCAN_UNAVAILABLE` (503, `Retry-After`). `EMAIL_ATTACHMENT_TYPE_BLOCKED` now also covers a program or script recognized by its content, whatever its name. The 422s are never retried.
 
 ## 0.9.0 (2026-12-21)
