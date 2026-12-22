@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static \Honkio\Resource\Suppressions suppressions()
  * @method static \Honkio\Resource\Templates templates()
  * @method static \Honkio\Resource\EmailTemplates emailTemplates() Deprecated: use templates().
+ * @method static \Honkio\Resource\PictureMessages pictureMessages()
  * @method static \Honkio\Resource\PhoneNumbers phoneNumbers()
  * @method static \Honkio\Resource\Consents consents()
  * @method static \Honkio\Resource\Webhooks webhooks()

@@ -154,6 +154,32 @@ Honkio::secureMessages()->revoke($message['id']); // the link stops and the cont
 
 `send` always sends an `Idempotency-Key`: yours, or a generated one kept across retries. `content($id)` reads back what you sent and needs the separate `secure_message_content` permission, which a key has only if it was created with it. Each `resend` is a paid resend (at most 5 for each message) and is never retried automatically. A notice by text needs CASL consent on file, like any text.
 
+## Picture messages
+
+A picture message (MMS) carries 1 to 5 JPEG, PNG or GIF pictures, up to 10 MB each and 20 MB together, with `body` as an optional caption. HonkIO shrinks them to fit the 600 KB carriers accept, except a GIF, which must fit as it is. `content` is the file in base64.
+
+Picture messages are off until you turn them on, for the account and then for each number. Each switch turns sending and receiving pictures on together.
+
+```php
+use Honkio\Laravel\Facades\Honkio;
+
+Honkio::pictureMessages()->update(['enabled' => true]); // the account; needs a live key
+Honkio::pictureMessages()->updateNumber('pn_123', ['enabled' => true]); // one number, by its id
+
+$message = Honkio::messages()->send([
+    'from' => '+14165551234',
+    'to' => '+16045559876',
+    'body' => 'Your order is ready.', // optional
+    'pictures' => [['content' => base64_encode(file_get_contents('order.jpg'))]],
+], idempotencyKey: 'order-1042');
+
+file_put_contents('copy.jpg', Honkio::messages()->picture($message['id'], 0));
+```
+
+A picture message costs one flat price to send and one to receive, however many pictures or long the caption (`picture_message_price_cents` and `picture_message_inbound_price_cents` in `Honkio::pricing()->get()`). It needs CASL consent, and works with a scheduled time, a template and an idempotency key like any text. A [recurring schedule](#schedules)'s `sms` or `group_sms` target takes `pictures` too: they are checked and shrunk when you save it, `Honkio::schedules()->get()` returns them in base64 and `Honkio::schedules()->list()` leaves them out. A group run costs the flat price for each member. A refusal throws with its code: `PICTURE_MESSAGES_OFF` (403) when a switch is off, `PICTURE_REFUSED` (422, `details['reason']`) when the pictures cannot be sent, and `ATTACHMENT_MALWARE_DETECTED` (422). Nothing is sent or charged for any of them.
+
+A `message.received` event for a picture message has `media_count`, how many files the sender included, and `pictures`, the ones that were kept, in the same shape as on the message. Download each with `picture($id, $position)`; a picture is deleted when its message text is, and is then `NOT_FOUND`.
+
 ## Signing users in with HonkIO Auth
 
 HonkIO Auth is hosted, passwordless sign-in (email code or link, text code, passkeys) on a hostname you own, with users stored in Canada. Create an app in the dashboard, publish its DNS records, and add your callback URL to its redirect URIs. Then:
@@ -209,7 +235,7 @@ For a second app, build another provider: `Socialite::buildProvider(Honkio\Larav
 
 ## Retries
 
-The client sends a call again, after the wait the API asks for, when the API refused it only because it should wait: `NUMBER_RATE_LIMITED` (the sending number already has a minute of message segments waiting at the carrier), `CARRIER_THROTTLED` and `CARRIER_UNAVAILABLE` (nothing was sent or charged), `ATTACHMENT_SCAN_UNAVAILABLE` (the malware check on an email's or a secure message's files could not run; nothing was sent or charged), and `RATE_LIMITED` or a connection failure on a GET or a send with an idempotency key. `CARRIER_TIMEOUT` (the message may have gone out) and the daily, per-recipient and pause limits are never retried. By default it retries at most 2 times and does not wait out a wait longer than 60 seconds; then the exception is thrown as usual, and the queue's own retries apply.
+The client sends a call again, after the wait the API asks for, when the API refused it only because it should wait: `NUMBER_RATE_LIMITED` (the sending number already has a minute of message segments waiting at the carrier), `CARRIER_THROTTLED` and `CARRIER_UNAVAILABLE` (nothing was sent or charged), `ATTACHMENT_SCAN_UNAVAILABLE` (the malware check on an email's or a secure message's files, or a text's pictures, could not run; nothing was sent or charged), and `RATE_LIMITED` or a connection failure on a GET or a send with an idempotency key. `CARRIER_TIMEOUT` (the message may have gone out) and the daily, per-recipient and pause limits are never retried. By default it retries at most 2 times and does not wait out a wait longer than 60 seconds; then the exception is thrown as usual, and the queue's own retries apply.
 
 Each wait blocks the worker. On a queue that retries jobs itself, you can turn the client's retries off with `HONKIO_MAX_RETRIES=0`, or lower `HONKIO_MAX_RETRY_DELAY`. Messages and email always carry an idempotency key, so the client's retries never send twice.
 
