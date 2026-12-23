@@ -17,6 +17,7 @@ use Honkio\Laravel\Auth\HonkioUser;
 use Honkio\Laravel\Auth\LaravelCache;
 use Illuminate\Foundation\Auth\User as EloquentUser;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -175,6 +176,17 @@ class HonkioSessionTest extends TestCase
         $this->fakeIssuer($this->issuer->discovery(), AuthFixture::json(['error' => 'temporarily_unavailable'], 429));
         $this->withSession($this->signedIn(60))->get('/private')->assertOk()->assertSeeText('ok');
         $this->assertSame('hka_rt_old', session(HonkioSession::SESSION_KEY)['tokens']['refresh_token']);
+    }
+
+    public function test_a_wrong_client_secret_keeps_users_signed_in_and_is_logged(): void
+    {
+        Log::spy();
+        $refused = fn (): Response => AuthFixture::json(['error' => 'invalid_client'], 401);
+        $this->fakeIssuer($this->issuer->discovery(), $refused(), $refused());
+        $this->withSession($this->signedIn(60))->get('/private')->assertOk()->assertSeeText('ok');
+        $this->assertSame('hka_rt_old', session(HonkioSession::SESSION_KEY)['tokens']['refresh_token']);
+        $this->withSession($this->signedIn(60))->get('/private')->assertOk();
+        Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message): bool => str_contains($message, 'HONKIO_AUTH_CLIENT_SECRET'));
     }
 
     /** A HonkioSession for this request, over the test's session store, as the service provider builds it. */

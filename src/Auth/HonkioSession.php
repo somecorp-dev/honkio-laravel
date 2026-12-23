@@ -14,6 +14,7 @@ use Honkio\Laravel\Socialite\HonkioUser as SocialiteUser;
 use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Session\Session;
+use Illuminate\Support\Facades\Log;
 
 /**
  * The signed-in user's HonkIO Auth tokens, kept in the Laravel session (never
@@ -22,6 +23,9 @@ use Illuminate\Contracts\Session\Session;
  *
  * - while HonkIO can't be reached the user stays signed in, for at most 24
  *   hours past the access token's expiry;
+ * - while HonkIO refuses this app's client secret (401 invalid_client: rotated
+ *   or mistyped) they stay signed in too, with the same limit, and an error is
+ *   logged at most once a minute;
  * - a refresh HonkIO refuses (revoked, blocked, deleted, removed from the
  *   organization) signs them out at once.
  *
@@ -125,6 +129,9 @@ class HonkioSession
         }
 
         $result = $this->refreshLocked($tokens);
+        if ($result->reason === 'invalid_client' && ($this->cache?->store()->add('honkio-auth:client-refused-logged', true, 60) ?? true)) {
+            Log::error('HonkIO Auth refused this app\'s client id or client secret (401 invalid_client). Users stay signed in for at most 24 hours past their access token\'s expiry: check HONKIO_AUTH_CLIENT_ID and HONKIO_AUTH_CLIENT_SECRET.');
+        }
         if ($result->changed() && $result->tokens !== null) {
             $this->store($result->tokens, $this->claimsFor($result->tokens));
         } elseif (!$result->isActive()) {

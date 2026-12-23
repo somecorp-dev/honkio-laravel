@@ -2,6 +2,13 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
+## Unreleased
+
+### Fixed
+
+- HonkIO Auth: a refresh answered 401 (`invalid_client`: the client secret was rotated or mistyped) no longer signs users out. The session is kept within the same 24-hour limit as in an outage, the request goes through on the old tokens, and an error is logged at most once a minute.
+- HonkIO Auth: tokens from a refresh or a sign-in callback signed with a key published moments ago make the helpers fetch the signing keys again at once, instead of being refused. Tokens a caller presents still can't cause extra fetches.
+
 ## 0.10.0
 
 ### Added
