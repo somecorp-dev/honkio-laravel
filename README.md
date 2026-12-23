@@ -1,6 +1,6 @@
 # honkio/laravel
 
-[HonkIO](https://honkio.ca) for Laravel: a mail transport, an SMS notification channel and HonkIO Auth sign-in on top of [`honkio/honkio-php`](https://honkio.ca/docs/sdk). Canadian SMS and email, with CASL built in. Data is stored in Canada (ca-central-1).
+[HonkIO](https://honkio.ca) for Laravel: a mail transport, an SMS notification channel and HonkIO Auth sign-in on top of [`honkio/honkio-php`](https://honkio.ca/docs/sdk). Canadian SMS and email, with CASL built in. Data is stored in Canada.
 
 - PHP 8.2 or newer, Laravel 12 or 13 (auto-discovered, no manual provider registration)
 - The client retries what waiting fixes (a number's per-minute sending rate, the carrier asking to slow down), at most 2 times by default, with an idempotency key so its retries never send twice; see [Retries](#retries). Notifications carry an idempotency key derived from the notification, so a retried queued job cannot send or charge twice either. Queued mail is not deduplicated across job retries: each send gets a new generated key, so a job retried after a timeout can send twice.
