@@ -2,7 +2,20 @@
 
 Versions are published to Packagist from a read-only mirror by hand; a version without a date is not published yet.
 
-## 0.10.1
+## 0.10.2
+
+Requires `honkio/honkio-php` 0.10.2, which carries the changes below.
+
+### Fixed
+
+- A send the API is still working on after a timeout is waited out instead of reported as failed, and a 502, 503 or 504 from a gateway is retried on a GET or a send with an idempotency key.
+
+### Added
+
+- When a send's outcome is unknown (no answer, a 409 or a 5xx), the exception's `$idempotencyKey` holds the key it carried.
+- Webhooks: `message.received` can carry `matched_keyword`, the `id` and `word` of your own SMS keyword that the text matched, or null. HonkIO answers those texts itself, so skip them if your code replies to texts too. Keywords are set up in the dashboard, not through this SDK.
+
+## 0.10.1 (2026-12-22)
 
 Requires `honkio/honkio-php` 0.10.1, which carries the fixes below.
 
